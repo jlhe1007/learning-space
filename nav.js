@@ -10,6 +10,19 @@
 (function () {
     'use strict';
 
+    // Sicherheits-Fallback, falls eine neue Seite auth.js im <head> vergessen hat
+    if (!window.__learningSpaceAuthInit) {
+        if (!document.querySelector('link[href*="auth.css"]')) {
+            var authLink = document.createElement('link');
+            authLink.rel = 'stylesheet';
+            authLink.href = 'auth.css';
+            document.head.appendChild(authLink);
+        }
+        var authScript = document.createElement('script');
+        authScript.src = 'auth.js';
+        document.head.appendChild(authScript);
+    }
+
     var NAV_GROUPS = [
         {
             label: null,
@@ -27,7 +40,8 @@
                 { href: 'IP_Routing.html', icon: '🌐', text: 'IP-Routing' },
                 { href: 'raid.html', icon: '💽', text: 'RAID & Speicher' },
                 { href: 'usv.html', icon: '🔌', text: 'USV' },
-                { href: 'weihnachtsroute.html', icon: '🎅', text: 'Weihnachtsmann-Problem' }
+                { href: 'weihnachtsroute.html', icon: '🎅', text: 'Weihnachtsmann-Problem' },
+                { href: 'enigma.html', icon: '🔐', text: 'Enigma I' }
             ]
         },
         {

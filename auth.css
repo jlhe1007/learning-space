@@ -1,0 +1,255 @@
+/* ==========================================================================
+   Passwortschutz (Login-Sperre & Abmelden-Button)
+   ========================================================================== */
+
+/* Inhalte ausblenden, solange die Sitzung nicht entsperrt ist (auch ohne JS) */
+html:not([data-auth="ok"]) body > *:not(#auth-gate) {
+    display: none !important;
+}
+
+html:not([data-auth="ok"]) body {
+    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* Fallback-Theme-Variablen für eigenständige Seiten ohne styles.css */
+[data-theme="dark"] #auth-gate {
+    --color-bg: #171614;
+    --color-surface: #1c1b19;
+    --color-surface-2: #201f1d;
+    --color-surface-offset: #22211f;
+    --color-border: #393836;
+    --color-text: #ece8e1;
+    --color-text-muted: #b6b0a7;
+    --color-text-faint: #8c877f;
+    --color-primary: #4f98a3;
+    --color-primary-hover: #66aeb9;
+    --color-error: #d163a7;
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+/* Vollbild-Login-Overlay */
+#auth-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4, 1rem);
+    background: var(--color-bg, #f7f6f2);
+    color: var(--color-text, #28251d);
+    font-family: var(--font-body, system-ui, sans-serif);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 410px;
+    padding: var(--space-8, 2rem);
+    border-radius: var(--radius-xl, 1.25rem);
+    background: var(--color-surface-2, #ffffff);
+    border: 1px solid var(--color-border, #d4d1ca);
+    box-shadow: var(--shadow-md, 0 8px 24px rgba(20, 20, 20, .08));
+    text-align: center;
+}
+
+.auth-card.auth-shake {
+    animation: authShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes authShake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+}
+
+.auth-badge {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-5, 1.25rem);
+    border-radius: 16px;
+    background: linear-gradient(
+        135deg,
+        var(--color-primary, #01696f),
+        color-mix(in srgb, var(--color-primary, #01696f) 35%, white)
+    );
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    box-shadow: var(--shadow-md, 0 8px 24px rgba(20, 20, 20, .08));
+}
+
+.auth-badge svg {
+    width: 26px;
+    height: 26px;
+}
+
+.auth-title {
+    margin: 0 0 var(--space-2, .5rem);
+    font-family: var(--font-display, Georgia, serif);
+    font-size: var(--text-lg, 1.35rem);
+    line-height: 1.25;
+    color: var(--color-text, #28251d);
+}
+
+.auth-subtitle {
+    margin: 0 0 var(--space-6, 1.5rem);
+    font-size: var(--text-sm, .95rem);
+    color: var(--color-text-muted, #67655f);
+    line-height: 1.5;
+}
+
+.auth-form {
+    display: grid;
+    gap: var(--space-3, .75rem);
+    text-align: left;
+}
+
+.auth-label {
+    font-size: var(--text-xs, .8rem);
+    font-weight: 600;
+    color: var(--color-text-muted, #67655f);
+    letter-spacing: 0.02em;
+}
+
+.auth-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.auth-input {
+    width: 100%;
+    padding: 0.8rem 2.9rem 0.8rem 1rem;
+    border-radius: var(--radius-md, .75rem);
+    border: 1px solid var(--color-border, #d4d1ca);
+    background: var(--color-surface, #f9f8f5);
+    color: var(--color-text, #28251d);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-input:focus {
+    outline: none;
+    border-color: var(--color-primary, #01696f);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #01696f) 20%, transparent);
+}
+
+.auth-input[aria-invalid="true"] {
+    border-color: var(--color-error, #a12c7b);
+}
+
+.auth-toggle-vis {
+    position: absolute;
+    right: 0.45rem;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm, .375rem);
+    background: transparent;
+    color: var(--color-text-muted, #67655f);
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.auth-toggle-vis:hover,
+.auth-toggle-vis:focus-visible {
+    color: var(--color-text, #28251d);
+    background: var(--color-surface-offset, #edeae5);
+}
+
+.auth-error {
+    min-height: 1.25em;
+    margin: 0;
+    font-size: var(--text-xs, .85rem);
+    font-weight: 500;
+    color: var(--color-error, #a12c7b);
+}
+
+.auth-submit {
+    margin-top: var(--space-1, .25rem);
+    width: 100%;
+    padding: 0.85rem 1.25rem;
+    border: none;
+    border-radius: var(--radius-md, .75rem);
+    background: var(--color-primary, #01696f);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.auth-submit:hover {
+    background: var(--color-primary-hover, #0c4e54);
+}
+
+.auth-submit:active {
+    transform: translateY(1px);
+}
+
+.auth-submit:focus-visible {
+    outline: 2px solid var(--color-primary, #01696f);
+    outline-offset: 2px;
+}
+
+.auth-hint {
+    margin: var(--space-5, 1.25rem) 0 0;
+    font-size: var(--text-xs, .78rem);
+    color: var(--color-text-faint, #8e8c86);
+}
+
+/* Abmelden-Button in der Sidebar (passend zu .theme-toggle) */
+.logout-btn {
+    margin-top: var(--space-3, .75rem);
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .8rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: inherit;
+}
+
+.logout-btn:hover,
+.logout-btn:focus-visible {
+    border-color: var(--color-error);
+    color: var(--color-error);
+}
+
+.logout-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1040px) {
+    .logout-btn {
+        display: none;
+        margin-top: var(--space-2);
+        width: 100%;
+        justify-content: center;
+    }
+
+    .nav.active ~ .logout-btn {
+        display: inline-flex;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: var(--space-6, 1.5rem);
+    }
+}

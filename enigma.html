@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>ENIGMA I — Interaktive Chiffriermaschine</title>
+  <link rel="stylesheet" href="auth.css">
+  <script src="auth.js"></script>
+  <style>
+    /* =====================================================================
+       ENIGMA I RETRO-DESIGN (100% OFFLINE & 100% RESPONSIVE AB 320px)
+       ===================================================================== */
+    :root {
+      --wood-dark: #28170e;
+      --wood-mid: #432717;
+      --wood-light: #5c3822;
+      --metal-bg: #17191c;
+      --metal-panel: #212429;
+      --metal-elevated: #2b2f36;
+      --metal-border: #3d424b;
+      --brass: #d4a64a;
+      --brass-dark: #9c7426;
+      --brass-bright: #f2cb72;
+      --text-main: #f3efe6;
+      --text-muted: #b5afa2;
+      --lamp-glow: #ffcf5c;
+      --color-forward: #f5b942;
+      --color-ukw: #ff6b4a;
+      --color-backward: #38d9a9;
+      --danger: #e05a47;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "Consolas", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 20% 0%, #3a2316 0%, #1c110a 55%, #110a06 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: clamp(6px, 1.5vw, 16px);
+      line-height: 1.4;
+      touch-action: manipulation;
+    }
+
+    button, select, input {
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+
+    /* Dezente Navigationszeile zum Lern-Hub & Abmelden */
+    .hub-strip {
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto clamp(6px, 1vw, 10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hub-strip a.btn {
+      text-decoration: none;
+    }
+
+    .hub-strip .btn {
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    /* Äußerer Holzkasten-Rahmen */
+    .enigma-case {
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 10px
+        ),
+        linear-gradient(145deg, var(--wood-light) 0%, var(--wood-mid) 35%, var(--wood-dark) 100%);
+      border-radius: clamp(10px, 2vw, 18px);
+      padding: clamp(6px, 1.2vw, 14px);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.75),
+        inset 0 2px 3px rgba(255, 220, 170, 0.25),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.7);
+      border: 2px solid #24140b;
+    }
+
+    /* Inneres mattschwarzes Metallgehäuse */
+    .enigma-chassis {
+      background: radial-gradient(circle at 50% 0%, #262930 0%, var(--metal-bg) 70%);
+      border-radius: clamp(8px, 1.5vw, 12px);
+      padding: clamp(10px, 1.8vw, 20px);
+      border: 2px solid #101214;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 0 30px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(12px, 1.6vw, 16px);
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--metal-panel) 0%, #1b1e22 100%);
+      border: 1px solid var(--metal-border);
+      border-radius: 10px;
+      padding: clamp(10px, 1.5vw, 16px);
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(212, 166, 74, 0.28);
+      flex-wrap: wrap;
+    }
+
+    .panel-title h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(0.92rem, 1.4vw, 1.05rem);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+
+    /* =====================================================================
+       1. KOPFZEILE, UMSCHALTER & DEMO-LEISTE
+       ===================================================================== */
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid rgba(212, 166, 74, 0.35);
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-plate {
+      background: linear-gradient(180deg, #e0b75e 0%, #b5862e 100%);
+      color: #1a1206;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      letter-spacing: 0.12em;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #f7dc94;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle small {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .switches-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #121417;
+      border: 1px solid var(--brass-dark);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 8px 11px;
+      min-height: 38px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dark) 100%);
+      color: #161108;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Demo-Leiste */
+    .demo-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .demo-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      font-weight: 700;
+      margin-right: 2px;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #323740 0%, #24282f 100%);
+      color: var(--text-main);
+      border: 1px solid #4c5360;
+      border-radius: 7px;
+      padding: 9px 12px;
+      min-height: 40px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--brass);
+      background: linear-gradient(180deg, #3c424d 0%, #2b3038 100%);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dark) 100%);
+      color: #161108;
+      border-color: var(--brass-bright);
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
+      color: #120d05;
+    }
+
+    .btn-danger {
+      border-color: rgba(224, 90, 71, 0.6);
+      color: #ffb4a8;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(224, 90, 71, 0.2);
+      border-color: var(--danger);
+    }
+
+    /* =====================================================================
+       2. WALZENEINHEIT (3 FENSTER IMMER NEBENEINANDER + EINKLAPPBARE KONFIG)
+       ===================================================================== */
+    .rotor-windows-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(8px, 1.5vw, 16px);
+      margin-bottom: 12px;
+    }
+
+    .rotor-drum-card {
+      background: linear-gradient(180deg, #1b1e23 0%, #131519 100%);
+      border: 1px solid #3c414b;
+      border-radius: 10px;
+      padding: clamp(8px, 1.2vw, 14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rotor-drum-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: clamp(0.72rem, 1.1vw, 0.82rem);
+    }
+
+    .rotor-slot-name {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    .rotor-tag {
+      font-family: var(--font-mono);
+      background: #101215;
+      border: 1px solid #444a55;
+      color: var(--text-main);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* Mechanisches Zählwerk (▲ / Fenster / ▼) */
+    .counter-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .step-arrow-btn {
+      width: 100%;
+      max-width: 96px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid #4c5360;
+      background: linear-gradient(180deg, #353a44 0%, #23272e 100%);
+      color: var(--brass-bright);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-arrow-btn:hover {
+      border-color: var(--brass);
+      background: #3f4652;
+    }
+
+    .rotor-window {
+      width: 100%;
+      max-width: 96px;
+      height: 54px;
+      background: linear-gradient(180deg, #cec6b2 0%, #f6f2e7 48%, #c7bea8 100%);
+      color: #141414;
+      font-family: var(--font-mono);
+      border-radius: 6px;
+      border: 2px solid var(--brass-dark);
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .rotor-window-main {
+      font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .rotor-window-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #5a5244;
+      margin-top: 2px;
+    }
+
+    .rotor-window.stepping {
+      transform: scale(1.06);
+      border-color: var(--color-forward);
+      box-shadow: 0 0 14px rgba(245, 185, 66, 0.6), inset 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+
+    .notch-badge {
+      width: 100%;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      padding: 4px 6px;
+      border-radius: 5px;
+      text-align: center;
+      background: #1b1f25;
+      color: var(--text-muted);
+      border: 1px solid #30353f;
+    }
+
+    .notch-badge.at-notch {
+      background: rgba(245, 185, 66, 0.18);
+      color: var(--brass-bright);
+      border-color: var(--brass);
+      font-weight: 700;
+    }
+
+    /* Experten-Konfiguration (Walzen I-V, Ringe, UKW) */
+    .config-toggle-btn {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 210px repeat(3, 1fr);
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .config-box {
+      background: #14171b;
+      border: 1px solid #30353f;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .config-box label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rotor-select {
+      width: 100%;
+      background: #101215;
+      color: var(--text-main);
+      border: 1px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 7px 8px;
+      min-height: 38px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .info-tip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #303640;
+      color: var(--brass-bright);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: help;
+      border: 1px solid var(--brass-dark);
+    }
+
+    /* =====================================================================
+       3. VISUELLER SIGNALWEG (DESKTOP HORIZONTAL / SMARTPHONE U-TURN!)
+       ===================================================================== */
+    .signal-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Desktop: horizontaler 11-Stationen-Fluss */
+    .signal-desktop {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 0 8px;
+    }
+
+    .signal-mobile-uturn {
+      display: none;
+    }
+
+    .signal-node {
+      flex: 1;
+      background: #15181c;
+      border: 2px solid #313640;
+      border-radius: 8px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 98px;
+      transition: all 0.2s ease;
+      opacity: 0.65;
+    }
+
+    .signal-node.visited { opacity: 1; }
+    .signal-node.forward.visited {
+      border-color: rgba(245, 185, 66, 0.55);
+      background: rgba(245, 185, 66, 0.08);
+    }
+    .signal-node.ukw.visited {
+      border-color: rgba(255, 107, 74, 0.65);
+      background: rgba(255, 107, 74, 0.1);
+    }
+    .signal-node.backward.visited {
+      border-color: rgba(56, 217, 169, 0.55);
+      background: rgba(56, 217, 169, 0.08);
+    }
+
+    .signal-node.active {
+      opacity: 1;
+      transform: translateY(-3px) scale(1.03);
+      z-index: 2;
+    }
+    .signal-node.forward.active {
+      border-color: var(--color-forward);
+      box-shadow: 0 0 16px rgba(245, 185, 66, 0.45);
+      background: rgba(245, 185, 66, 0.18);
+    }
+    .signal-node.ukw.active {
+      border-color: var(--color-ukw);
+      box-shadow: 0 0 16px rgba(255, 107, 74, 0.5);
+      background: rgba(255, 107, 74, 0.22);
+    }
+    .signal-node.backward.active {
+      border-color: var(--color-backward);
+      box-shadow: 0 0 16px rgba(56, 217, 169, 0.45);
+      background: rgba(56, 217, 169, 0.18);
+    }
+
+    .node-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .node-char {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 3px 0;
+      color: var(--text-main);
+    }
+
+    .signal-node.forward.visited .node-char { color: var(--color-forward); }
+    .signal-node.ukw.visited .node-char { color: var(--color-ukw); }
+    .signal-node.backward.visited .node-char { color: var(--color-backward); }
+
+    .node-meta {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      min-height: 14px;
+    }
+
+    .signal-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4a505c;
+      font-size: 0.9rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .signal-arrow.lit-forward { color: var(--color-forward); }
+    .signal-arrow.lit-ukw { color: var(--color-ukw); }
+    .signal-arrow.lit-backward { color: var(--color-backward); }
+
+    /* Live-Erklärbox */
+    .explain-bar {
+      margin-top: 10px;
+      background: #121519;
+      border: 1px solid rgba(212, 166, 74, 0.35);
+      border-left: 4px solid var(--brass);
+      border-radius: 8px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .explain-text {
+      flex: 1;
+      min-width: 220px;
+      font-size: clamp(0.88rem, 1.3vw, 0.98rem);
+      color: var(--text-main);
+    }
+
+    .explain-text strong {
+      color: var(--brass-bright);
+    }
+
+    .step-controls {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-controls.visible {
+      display: flex;
+    }
+
+    /* =====================================================================
+       4. BEDIENBEREICH (LAMPENFELD, TASTATUR, STECKBRETT, TEXTBAND)
+       ===================================================================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Historisches QWERTZ mit dynamischer clamp()-Größe */
+    .qwertz-block {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.2vw, 10px);
+      align-items: center;
+      width: 100%;
+    }
+
+    .qwertz-row {
+      display: flex;
+      justify-content: center;
+      gap: clamp(3px, 0.9vw, 9px);
+      width: 100%;
+    }
+
+    .lamp {
+      width: clamp(30px, 8.8vw, 46px);
+      height: clamp(30px, 8.8vw, 46px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2b2d31 0%, #121316 80%);
+      border: 2px solid #3c4048;
+      color: #6b707a;
+      font-family: var(--font-mono);
+      font-size: clamp(0.85rem, 2.2vw, 1.15rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+      transition: all 0.16s ease;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .lamp.lit {
+      background: radial-gradient(circle at 45% 40%, #fff6cc 0%, var(--lamp-glow) 45%, #d98c16 100%);
+      color: #1c1203;
+      border-color: #ffe799;
+      box-shadow:
+        0 0 22px rgba(255, 207, 92, 0.95),
+        0 0 40px rgba(255, 180, 50, 0.55),
+        inset 0 0 8px rgba(255, 255, 255, 0.8);
+      transform: scale(1.08);
+    }
+
+    .key-btn {
+      width: clamp(32px, 9.2vw, 48px);
+      height: clamp(36px, 9.8vw, 48px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #3a3f47 0%, #17191d 75%);
+      color: #f3efe6;
+      border: 2.5px solid #bfc4cc;
+      box-shadow:
+        0 3px 0 #0b0c0e,
+        0 5px 8px rgba(0, 0, 0, 0.65),
+        inset 0 1px 2px rgba(255, 255, 255, 0.25);
+      font-family: var(--font-mono);
+      font-size: clamp(0.9rem, 2.3vw, 1.15rem);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.08s ease;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .key-btn:hover {
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    .key-btn:active,
+    .key-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0b0c0e;
+      border-color: var(--color-forward);
+      background: radial-gradient(circle at 50% 50%, #4d3e20 0%, #1e1910 85%);
+      color: var(--color-forward);
+    }
+
+    .kbd-hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Steckbrett */
+    .plug-grid {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 6px;
+    }
+
+    .plug-socket {
+      background: #14161a;
+      border: 2px solid #3c424d;
+      border-radius: 8px;
+      padding: 6px 2px;
+      min-height: 44px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.14s ease;
+    }
+
+    .plug-socket::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #0a0b0d;
+      border: 2px solid #59606e;
+    }
+
+    .plug-socket:hover {
+      border-color: var(--brass);
+    }
+
+    .plug-socket.selected {
+      border-color: var(--brass-bright);
+      background: rgba(212, 166, 74, 0.25);
+      transform: scale(1.05);
+    }
+
+    .plug-socket.connected {
+      color: #111316;
+      font-weight: 800;
+    }
+
+    .plug-socket.connected::after {
+      background: #111316;
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .plug-pairs-list {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .pair-chip {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #111316;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Funkspruch-Streifen */
+    .tape-box {
+      background: #121418;
+      border: 1px solid #363c46;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .tape-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tape-text {
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, 2.2vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      word-break: break-all;
+      min-height: 24px;
+    }
+
+    .tape-plain { color: var(--color-forward); }
+    .tape-cipher { color: var(--color-backward); }
+
+    .word-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .word-input {
+      flex: 1;
+      min-width: 150px;
+      min-height: 42px;
+      background: #101215;
+      color: var(--text-main);
+      border: 1px solid #4c5360;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      text-transform: uppercase;
+    }
+
+    .word-input:focus {
+      outline: none;
+      border-color: var(--brass);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #1c2026;
+      color: var(--brass-bright);
+      border: 1px solid var(--brass);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 999;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS (TABLET & SMARTPHONE AB 320px)
+       ===================================================================== */
+    @media (max-width: 1120px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .config-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .switches-wrap {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .segmented {
+        flex: 1;
+        justify-content: center;
+      }
+      .seg-btn {
+        flex: 1;
+        font-size: 0.78rem;
+        padding: 8px 6px;
+      }
+
+      /* Demo-Buttons als sauberes 2-Spalten-Grid */
+      .demo-bar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      .demo-label {
+        grid-column: 1 / -1;
+      }
+      .demo-bar .btn {
+        font-size: 0.8rem;
+        padding: 8px 6px;
+      }
+
+      /* Experten-Konfiguration auf Smartphone einklappbar */
+      .config-toggle-btn {
+        display: flex;
+      }
+      .config-grid {
+        display: none;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .config-grid.open {
+        display: grid;
+      }
+
+      /* Signalweg: Desktop aus, Smartphone U-Turn an! */
+      .signal-desktop {
+        display: none;
+      }
+      .signal-mobile-uturn {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .uturn-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .uturn-col {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .uturn-col-header {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        text-align: center;
+        padding: 4px;
+        border-radius: 5px;
+        background: #121519;
+      }
+      .uturn-node {
+        min-height: 54px;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 6px 9px;
+        text-align: left;
+      }
+      .uturn-node .node-char {
+        font-size: 1.35rem;
+        margin: 0;
+      }
+      .uturn-node-info {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .uturn-arrow-v {
+        text-align: center;
+        font-size: 0.75rem;
+        line-height: 1;
+        color: #4a505c;
+      }
+      .uturn-ukw-row {
+        width: 100%;
+      }
+      .uturn-ukw-row .signal-node {
+        min-height: 58px;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 8px 14px;
+      }
+
+      /* Steckbrett auf Smartphone: 7 Buchsen pro Reihe */
+      .plug-grid {
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+      }
+
+      .step-controls {
+        width: 100%;
+      }
+      .step-controls .btn {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .plug-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .rotor-drum-top {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="hub-strip" aria-label="Lern-Hub Navigation">
+    <a href="index.html" class="btn">← Zurück zum Lern-Hub</a>
+    <button id="btnEnigmaLogout" type="button" class="btn btn-danger">Abmelden</button>
+  </nav>
+
+  <div class="enigma-case">
+    <div class="enigma-chassis">
+
+      <!-- =================================================================
+           1. KOPFZEILE, ANZEIGE-UMSCHALTER (01-26 / A-Z) & DEMOS
+           ================================================================= -->
+      <header class="top-bar">
+        <div class="top-row">
+          <div class="brand">
+            <div class="brand-plate">ENIGMA I</div>
+            <div class="brand-subtitle">
+              Chiffriermaschine
+              <small>Wehrmacht-Simulation · Walzen I–V, Ringe &amp; Steckbrett</small>
+            </div>
+          </div>
+
+          <div class="switches-wrap">
+            <!-- Umschalter Fensterformat: 01–26 (Enigma I) vs. A–Z (Marine) -->
+            <div class="segmented" role="group" aria-label="Fensteranzeige">
+              <button id="btnDisplayNum" class="seg-btn active" type="button">01–26 (Enigma I)</button>
+              <button id="btnDisplayAlpha" class="seg-btn" type="button">A–Z (Marine)</button>
+            </div>
+
+            <!-- Umschalter Live vs. Schritt-für-Schritt -->
+            <div class="segmented" role="group" aria-label="Betriebsmodus">
+              <button id="btnModeLive" class="seg-btn active" type="button">Live</button>
+              <button id="btnModeStep" class="seg-btn" type="button">Schritt-für-Schritt</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-bar">
+          <span class="demo-label">Vortrags-Demos:</span>
+          <button id="btnDemoPoly" class="btn btn-brass" type="button">1. EEEEE (Polyalphabetisch)</button>
+          <button id="btnDemoTest" class="btn" type="button">2. AAAAA → BDZGO</button>
+          <button id="btnDemoSymmetry" class="btn" type="button">3. Symmetrie beweisen</button>
+          <button id="btnDemoRing" class="btn" type="button">4. Ring-Effekt zeigen</button>
+        </div>
+      </header>
+
+      <!-- =================================================================
+           2. WALZENKASTEN (3 FENSTER NEBENEINANDER + EINKLAPPBARE KONFIG)
+           ================================================================= -->
+      <section class="panel" aria-label="Walzenkasten">
+        <div class="panel-title">
+          <h2>1. Walzen &amp; Tagesschlüssel</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnSaveGround" class="btn" type="button">Start merken</button>
+            <button id="btnResetGround" class="btn btn-brass" type="button">Auf Start zurück</button>
+          </div>
+        </div>
+
+        <!-- 3 mechanische Walzenfenster (immer nebeneinander) -->
+        <div id="rotorWindowsRow" class="rotor-windows-row"></div>
+
+        <!-- Smartphone-Klappbutton für Walzenauswahl, Ringe & UKW -->
+        <button id="btnToggleConfig" class="btn config-toggle-btn" type="button" aria-expanded="false">
+          <span>⚙ Walzen, Ringe &amp; UKW einstellen</span>
+          <span id="configToggleIcon">▼</span>
+        </button>
+
+        <!-- Experten-Konfiguration -->
+        <div id="configGrid" class="config-grid">
+          <div class="config-box">
+            <label for="ukwSelect">
+              <span>Umkehrwalze</span>
+              <span class="info-tip" title="Lenkt den Strom um. Macht Ver- und Entschlüsselung identisch, verhindert aber A → A.">?</span>
+            </label>
+            <select id="ukwSelect" class="rotor-select">
+              <option value="B">UKW-B (Standard)</option>
+              <option value="C">UKW-C</option>
+            </select>
+            <div id="groundBadge" class="notch-badge">Start: 01-01-01</div>
+          </div>
+
+          <div id="configSlot0" class="config-box"></div>
+          <div id="configSlot1" class="config-box"></div>
+          <div id="configSlot2" class="config-box"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           3. VISUELLER SIGNALWEG (DESKTOP HORIZONTAL / SMARTPHONE U-TURN)
+           ================================================================= -->
+      <section class="panel" aria-label="Visueller Signalweg">
+        <div class="panel-title">
+          <h2>2. Signalweg durch die Maschine</h2>
+          <div class="signal-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--color-forward);"></span>Hinweg</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--color-ukw);"></span>UKW</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--color-backward);"></span>Rückweg</span>
+          </div>
+        </div>
+
+        <!-- Desktop-Ansicht -->
+        <div id="signalDesktop" class="signal-desktop"></div>
+
+        <!-- Smartphone U-Turn-Ansicht -->
+        <div id="signalMobile" class="signal-mobile-uturn"></div>
+
+        <div class="explain-bar">
+          <div id="explainText" class="explain-text">
+            <strong>Bereit:</strong> Tippe eine Taste (unten oder auf der PC-Tastatur), um den Stromweg live zu verfolgen.
+          </div>
+          <div id="stepControls" class="step-controls">
+            <button id="btnNextStep" class="btn btn-brass" type="button">Nächster Schritt →</button>
+            <button id="btnFinishStep" class="btn" type="button">Sofort auflösen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           4. BEDIENBEREICH (LAMPENFELD, TASTATUR, TEXTBAND, STECKBRETT)
+           ================================================================= -->
+      <div class="bottom-grid">
+        <!-- LINKE SPALTE: LAMPENFELD & TASTATUR -->
+        <div class="stack">
+          <section class="panel" aria-label="Lampenfeld">
+            <div class="panel-title">
+              <h2>3. Lampenfeld (Ausgabe)</h2>
+              <span id="lastOutputBadge" style="font-family:var(--font-mono); font-size:0.86rem; color:var(--brass-bright);">Lampe: —</span>
+            </div>
+            <div id="lampboard" class="qwertz-block"></div>
+          </section>
+
+          <section class="panel" aria-label="Tastatur">
+            <div class="panel-title">
+              <h2>4. Tastatur (Eingabe)</h2>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Tap oder PC-Tastatur A–Z</span>
+            </div>
+            <div id="keyboard" class="qwertz-block"></div>
+            <p class="kbd-hint">Im Schritt-Modus schaltet <strong>Leertaste</strong> oder <strong>Enter</strong> weiter.</p>
+          </section>
+        </div>
+
+        <!-- RECHTE SPALTE: FUNKSPRUCH-STREIFEN & STECKBRETT -->
+        <div class="stack">
+          <section class="panel" aria-label="Funkspruch-Streifen">
+            <div class="panel-title">
+              <h2>5. Textband (5er-Gruppen)</h2>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button id="btnTapeSymmetry" class="btn btn-brass" type="button">Entschlüsseln</button>
+                <button id="btnCopyCipher" class="btn" type="button">Kopieren</button>
+                <button id="btnClearTape" class="btn btn-danger" type="button">Löschen</button>
+              </div>
+            </div>
+
+            <div class="word-input-row">
+              <input id="wordInput" class="word-input" type="text" placeholder="Wort eingeben (z. B. WETTER)" autocomplete="off">
+              <button id="btnEncryptWord" class="btn btn-brass" type="button">Verschlüsseln</button>
+            </div>
+
+            <div class="tape-box">
+              <div class="tape-label">
+                <span>Klartext (Eingabe)</span>
+                <span id="plainCount">0 Zeichen</span>
+              </div>
+              <div id="plainTape" class="tape-text tape-plain">—</div>
+            </div>
+
+            <div class="tape-box" style="margin-bottom:0;">
+              <div class="tape-label">
+                <span>Geheimtext (Ausgabe)</span>
+                <span id="cipherCount">0 Zeichen</span>
+              </div>
+              <div id="cipherTape" class="tape-text tape-cipher">—</div>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="Steckbrett">
+            <div class="panel-title">
+              <h2>6. Steckbrett (<span id="plugCount">0</span>/10 Paare)</h2>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button id="btnSamplePlugs" class="btn" type="button">Beispiel (3 Paare)</button>
+                <button id="btnClearPlugs" class="btn btn-danger" type="button">Alle ziehen</button>
+              </div>
+            </div>
+            <div id="plugboard" class="plug-grid"></div>
+            <div id="plugPairsList" class="plug-pairs-list">
+              <span style="font-size:0.8rem; color:var(--text-muted);">Zwei Buchstaben nacheinander antippen, um sie mit einem Kabel zu verbinden.</span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       HISTORISCH EXAKTE ENIGMA-I-ENGINE & RESPONSIVE STEUERUNG
+       ===================================================================== */
+    (function () {
+      "use strict";
+
+      const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+      // Historische Wehrmacht-Walzen I–V mit exakten Verdrahtungen und Übertragskerben
+      const ROTORS = {
+        I:   { wiring: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", notch: "Q" }, // 17
+        II:  { wiring: "AJDKSIRUXBLHWTMCQGZNPYFVOE", notch: "E" }, // 05
+        III: { wiring: "BDFHJLCPRTXVZNYEIWGAKMUSQO", notch: "V" }, // 22
+        IV:  { wiring: "ESOVPZJAYQUIRHXLNFTGKDCMWB", notch: "J" }, // 10
+        V:   { wiring: "VZBRGITYUPSDNHLXAWMJQOFECK", notch: "Z" }  // 26
+      };
+
+      const REFLECTORS = {
+        B: "YRUHQSLDPXNGOKMIEBFZCWVJAT",
+        C: "FVPJIAOYEDRZXWGCTKUQSBNMHL"
+      };
+
+      const QWERTZ_ROWS = [
+        ["Q", "W", "E", "R", "T", "Z", "U", "I", "O"],
+        ["A", "S", "D", "F", "G", "H", "J", "K"],
+        ["P", "Y", "X", "C", "V", "B", "N", "M", "L"]
+      ];
+
+      const PLUG_COLORS = [
+        "#f5b942", "#38d9a9", "#ff6b4a", "#66b2ff", "#e599f7",
+        "#a9e34b", "#ffa94d", "#ff8787", "#74c0fc", "#ffd43b"
+      ];
+
+      const SIGNAL_STATIONS = [
+        { id: "key",       label: "Tastatur",     phase: "forward"  },
+        { id: "plugIn",    label: "Steckbrett",   phase: "forward"  },
+        { id: "rRightIn",  label: "Walze Rechts", phase: "forward"  },
+        { id: "rMidIn",    label: "Walze Mitte",  phase: "forward"  },
+        { id: "rLeftIn",   label: "Walze Links",  phase: "forward"  },
+        { id: "ukw",       label: "Umkehrwalze",  phase: "ukw"      },
+        { id: "rLeftOut",  label: "Walze Links",  phase: "backward" },
+        { id: "rMidOut",   label: "Walze Mitte",  phase: "backward" },
+        { id: "rRightOut", label: "Walze Rechts", phase: "backward" },
+        { id: "plugOut",   label: "Steckbrett",   phase: "backward" },
+        { id: "lamp",      label: "Lampenfeld",   phase: "backward" }
+      ];
+
+      const state = {
+        ukw: "B",
+        rotors: ["I", "II", "III"],
+        pos: [0, 0, 0],
+        ring: [0, 0, 0],
+        groundPos: [0, 0, 0],
+        displayMode: "num", // "num" = 01–26 (Enigma I Standard), "alpha" = A–Z (Marine)
+        plugs: {},
+        plugColorMap: {},
+        selectedPlug: null,
+        mode: "live",
+        plainText: "",
+        cipherText: "",
+        activeLamp: null,
+        currentTrace: null,
+        currentStepIndex: -1,
+        demoTimer: null
+      };
+
+      const idx = (ch) => ch.charCodeAt(0) - 65;
+      const chr = (n) => ALPHABET[((n % 26) + 26) % 26];
+      const pad2 = (n) => String(n).padStart(2, "0");
+
+      // Formatiert eine Position (0..25) je nach gewähltem Fenster-Modus
+      function fmtPos(n) {
+        return state.displayMode === "num" ? pad2(n + 1) : chr(n);
+      }
+
+      function fmtPosSub(n) {
+        return state.displayMode === "num" ? chr(n) : pad2(n + 1);
+      }
+
+      function fmtTriplet(arr) {
+        return `${fmtPos(arr[0])}-${fmtPos(arr[1])}-${fmtPos(arr[2])}`;
+      }
+
+      function formatFiveGroups(str) {
+        if (!str) return "—";
+        return str.replace(/(.{5})/g, "$1 ").trim();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      }
+
+      /* ===================================================================
+         ENIGMA-I-MATHEMATIK (FORTSCHALTEN, RINGE, SIGNALWEG)
+         =================================================================== */
+
+      function stepRotors() {
+        const midNotch = idx(ROTORS[state.rotors[1]].notch);
+        const rightNotch = idx(ROTORS[state.rotors[2]].notch);
+
+        const midAtNotch = state.pos[1] === midNotch;
+        const rightAtNotch = state.pos[2] === rightNotch;
+
+        const stepped = [false, false, true];
+        let stepNote = "Rechte Walze dreht sich um 1 Schritt weiter.";
+
+        if (midAtNotch) {
+          state.pos[0] = (state.pos[0] + 1) % 26;
+          state.pos[1] = (state.pos[1] + 1) % 26;
+          stepped[0] = true;
+          stepped[1] = true;
+          stepNote = "Historischer Doppelschritt! Mittlere Walze stand auf ihrer Kerbe → alle 3 Walzen drehen weiter.";
+        } else if (rightAtNotch) {
+          state.pos[1] = (state.pos[1] + 1) % 26;
+          stepped[1] = true;
+          stepNote = "Übertrag! Rechte Walze stand auf ihrer Kerbe → rechte und mittlere Walze drehen weiter.";
+        }
+
+        state.pos[2] = (state.pos[2] + 1) % 26;
+        return { stepped, stepNote };
+      }
+
+      function passRotor(charIndex, rotorName, pos, ring, isForward) {
+        const wiring = ROTORS[rotorName].wiring;
+        const shift = (pos - ring + 26) % 26;
+        const entered = (charIndex + shift) % 26;
+        const wired = isForward ? idx(wiring[entered]) : wiring.indexOf(chr(entered));
+        const exited = (wired - shift + 26) % 26;
+        return { exited, shift };
+      }
+
+      function encryptSingleChar(inputChar) {
+        const { stepped, stepNote } = stepRotors();
+        const c0 = inputChar;
+
+        const c1 = state.plugs[c0] || c0;
+        const plugInChanged = c1 !== c0;
+
+        const rRightIn = passRotor(idx(c1), state.rotors[2], state.pos[2], state.ring[2], true);
+        const c2 = chr(rRightIn.exited);
+
+        const rMidIn = passRotor(idx(c2), state.rotors[1], state.pos[1], state.ring[1], true);
+        const c3 = chr(rMidIn.exited);
+
+        const rLeftIn = passRotor(idx(c3), state.rotors[0], state.pos[0], state.ring[0], true);
+        const c4 = chr(rLeftIn.exited);
+
+        const c5 = REFLECTORS[state.ukw][idx(c4)];
+
+        const rLeftOut = passRotor(idx(c5), state.rotors[0], state.pos[0], state.ring[0], false);
+        const c6 = chr(rLeftOut.exited);
+
+        const rMidOut = passRotor(idx(c6), state.rotors[1], state.pos[1], state.ring[1], false);
+        const c7 = chr(rMidOut.exited);
+
+        const rRightOut = passRotor(idx(c7), state.rotors[2], state.pos[2], state.ring[2], false);
+        const c8 = chr(rRightOut.exited);
+
+        const c9 = state.plugs[c8] || c8;
+        const plugOutChanged = c9 !== c8;
+
+        const steps = [
+          {
+            char: c0,
+            meta: "Eingabe",
+            explain: `<strong>Taste ${c0} gedrückt:</strong> ${stepNote} Das Signal startet als <strong>${c0}</strong>.`
+          },
+          {
+            char: c1,
+            meta: plugInChanged ? `${c0}↔${c1}` : "direkt",
+            explain: plugInChanged
+              ? `<strong>Steckbrett (Hinweg):</strong> Kabel tauscht <strong>${c0}</strong> zu <strong>${c1}</strong>.`
+              : `<strong>Steckbrett (Hinweg):</strong> Kein Kabel an <strong>${c0}</strong> – Signal läuft direkt weiter.`
+          },
+          {
+            char: c2,
+            meta: `${state.rotors[2]} · Δ${rRightIn.shift}`,
+            explain: `<strong>Walze Rechts (${state.rotors[2]}):</strong> Fenster ${fmtPos(state.pos[2])}, Ring ${fmtPos(state.ring[2])} → <strong>${c1}</strong> wird zu <strong>${c2}</strong>.`
+          },
+          {
+            char: c3,
+            meta: `${state.rotors[1]} · Δ${rMidIn.shift}`,
+            explain: `<strong>Walze Mitte (${state.rotors[1]}):</strong> Fenster ${fmtPos(state.pos[1])}, Ring ${fmtPos(state.ring[1])} → <strong>${c2}</strong> wird zu <strong>${c3}</strong>.`
+          },
+          {
+            char: c4,
+            meta: `${state.rotors[0]} · Δ${rLeftIn.shift}`,
+            explain: `<strong>Walze Links (${state.rotors[0]}):</strong> Fenster ${fmtPos(state.pos[0])}, Ring ${fmtPos(state.ring[0])} → <strong>${c3}</strong> wird zu <strong>${c4}</strong>.`
+          },
+          {
+            char: c5,
+            meta: `UKW-${state.ukw}`,
+            explain: `<strong>Umkehrwalze UKW-${state.ukw}:</strong> Lenkt <strong>${c4}</strong> auf <strong>${c5}</strong> um – deshalb wird kein Buchstabe jemals auf sich selbst verschlüsselt!`
+          },
+          {
+            char: c6,
+            meta: `${state.rotors[0]} · Rück`,
+            explain: `<strong>Walze Links (Rückweg):</strong> Rückwärts durch Walze ${state.rotors[0]} → <strong>${c5}</strong> wird zu <strong>${c6}</strong>.`
+          },
+          {
+            char: c7,
+            meta: `${state.rotors[1]} · Rück`,
+            explain: `<strong>Walze Mitte (Rückweg):</strong> Rückwärts durch Walze ${state.rotors[1]} → <strong>${c6}</strong> wird zu <strong>${c7}</strong>.`
+          },
+          {
+            char: c8,
+            meta: `${state.rotors[2]} · Rück`,
+            explain: `<strong>Walze Rechts (Rückweg):</strong> Rückwärts durch Walze ${state.rotors[2]} → <strong>${c7}</strong> wird zu <strong>${c8}</strong>.`
+          },
+          {
+            char: c9,
+            meta: plugOutChanged ? `${c8}↔${c9}` : "direkt",
+            explain: plugOutChanged
+              ? `<strong>Steckbrett (Rückweg):</strong> Kabel tauscht <strong>${c8}</strong> abschließend zu <strong>${c9}</strong>.`
+              : `<strong>Steckbrett (Rückweg):</strong> Kein Kabel an <strong>${c8}</strong> – Signal geht direkt zur Lampe.`
+          },
+          {
+            char: c9,
+            meta: "Ausgabe",
+            explain: `<strong>Fertig!</strong> Aus <strong>${c0}</strong> wurde <strong>${c9}</strong> – die Lampe <strong>${c9}</strong> leuchtet auf.`
+          }
+        ];
+
+        return { input: c0, output: c9, stepped, steps };
+      }
+
+      /* ===================================================================
+         UI-RENDERING
+         =================================================================== */
+
+      function renderRotors(steppedFlags = [false, false, false]) {
+        const slotShort = ["Links", "Mitte", "Rechts"];
+        const rotorNames = Object.keys(ROTORS);
+
+        // 1. Die 3 mechanischen Walzenfenster (nebeneinander)
+        const winRow = document.getElementById("rotorWindowsRow");
+        winRow.innerHTML = [0, 1, 2].map((i) => {
+          const rName = state.rotors[i];
+          const notchIdx = idx(ROTORS[rName].notch);
+          const isAtNotch = state.pos[i] === notchIdx;
+
+          return `
+            <div class="rotor-drum-card">
+              <div class="rotor-drum-top">
+                <span class="rotor-slot-name">${slotShort[i]}</span>
+                <span class="rotor-tag">${rName}</span>
+              </div>
+              <div class="counter-stack">
+                <button type="button" class="step-arrow-btn" data-pos-slot="${i}" data-dir="1" aria-label="Walze ${slotShort[i]} weiterdrehen">▲</button>
+                <div class="rotor-window ${steppedFlags[i] ? "stepping" : ""}">
+                  <span class="rotor-window-main">${fmtPos(state.pos[i])}</span>
+                  <span class="rotor-window-sub">${fmtPosSub(state.pos[i])}</span>
+                </div>
+                <button type="button" class="step-arrow-btn" data-pos-slot="${i}" data-dir="-1" aria-label="Walze ${slotShort[i]} zurückdrehen">▼</button>
+              </div>
+              <div class="notch-badge ${isAtNotch ? "at-notch" : ""}">
+                ${isAtNotch ? `★ Kerbe ${fmtPos(notchIdx)}` : `Kerbe: ${fmtPos(notchIdx)}`}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        // 2. Experten-Konfiguration (Walzenauswahl & Ringstellungen)
+        for (let i = 0; i < 3; i++) {
+          const box = document.getElementById(`configSlot${i}`);
+          const rName = state.rotors[i];
+          box.innerHTML = `
+            <label for="selRotor${i}">
+              <span>Walze ${slotShort[i]}</span>
+            </label>
+            <select id="selRotor${i}" class="rotor-select" data-rotor-slot="${i}">
+              ${rotorNames.map((n) => `<option value="${n}" ${n === rName ? "selected" : ""}>Walze ${n}</option>`).join("")}
+            </select>
+            <label for="selRing${i}">
+              <span>Ringstellung</span>
+              <span class="info-tip" title="Verschiebt die innere Verdrahtung relativ zum äußeren Zahlen-/Buchstabenring (01–26).">?</span>
+            </label>
+            <select id="selRing${i}" class="rotor-select" data-ring-slot="${i}">
+              ${Array.from({ length: 26 }, (_, k) => `
+                <option value="${k}" ${k === state.ring[i] ? "selected" : ""}>
+                  ${pad2(k + 1)} (${chr(k)})
+                </option>
+              `).join("")}
+            </select>
+          `;
+        }
+
+        // Event-Listener für ▲ / ▼
+        winRow.querySelectorAll("[data-pos-slot]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            stopDemo();
+            const slot = Number(e.currentTarget.dataset.posSlot);
+            const dir = Number(e.currentTarget.dataset.dir);
+            state.pos[slot] = (state.pos[slot] + dir + 26) % 26;
+            resetTraceOnly();
+            renderRotors();
+          });
+        });
+
+        // Walzenauswahl (verhindert doppelte Walzen per Tausch)
+        document.querySelectorAll("[data-rotor-slot]").forEach((sel) => {
+          sel.addEventListener("change", (e) => {
+            stopDemo();
+            const slot = Number(e.target.dataset.rotorSlot);
+            const chosen = e.target.value;
+            const prev = state.rotors[slot];
+            const dupIndex = state.rotors.indexOf(chosen);
+            if (dupIndex !== -1 && dupIndex !== slot) {
+              state.rotors[dupIndex] = prev;
+            }
+            state.rotors[slot] = chosen;
+            resetTraceOnly();
+            renderRotors();
+          });
+        });
+
+        // Ringstellung-Dropdown
+        document.querySelectorAll("[data-ring-slot]").forEach((sel) => {
+          sel.addEventListener("change", (e) => {
+            stopDemo();
+            const slot = Number(e.target.dataset.ringSlot);
+            state.ring[slot] = Number(e.target.value);
+            resetTraceOnly();
+            renderRotors();
+          });
+        });
+
+        document.getElementById("groundBadge").textContent = `Start: ${fmtTriplet(state.groundPos)}`;
+      }
+
+      function renderSignalTrack() {
+        const trace = state.currentTrace;
+        const stepIdx = state.currentStepIndex;
+
+        // 1. Desktop: Horizontaler 11-Stationen-Fluss
+        const desk = document.getElementById("signalDesktop");
+        let deskHtml = "";
+        SIGNAL_STATIONS.forEach((st, i) => {
+          const visited = trace && i <= stepIdx;
+          const active = trace && i === stepIdx;
+          const stepData = visited ? trace.steps[i] : null;
+          deskHtml += `
+            <div class="signal-node ${st.phase} ${visited ? "visited" : ""} ${active ? "active" : ""}">
+              <div class="node-label">${st.label}</div>
+              <div class="node-char">${stepData ? stepData.char : "·"}</div>
+              <div class="node-meta">${stepData ? stepData.meta : ""}</div>
+            </div>
+          `;
+          if (i < SIGNAL_STATIONS.length - 1) {
+            let arrowClass = "";
+            if (trace && i < stepIdx) {
+              arrowClass = i < 4 ? "lit-forward" : (i === 4 || i === 5 ? "lit-ukw" : "lit-backward");
+            }
+            deskHtml += `<div class="signal-arrow ${arrowClass}">➜</div>`;
+          }
+        });
+        desk.innerHTML = deskHtml;
+
+        // 2. Smartphone: U-Turn-Layout (Links Hinweg runter, unten UKW, rechts Rückweg hoch)
+        const mob = document.getElementById("signalMobile");
+        const renderMobNode = (i) => {
+          const st = SIGNAL_STATIONS[i];
+          const visited = trace && i <= stepIdx;
+          const active = trace && i === stepIdx;
+          const stepData = visited ? trace.steps[i] : null;
+          return `
+            <div class="signal-node uturn-node ${st.phase} ${visited ? "visited" : ""} ${active ? "active" : ""}">
+              <div class="uturn-node-info">
+                <span class="node-label">${st.label}</span>
+                <span class="node-meta">${stepData ? stepData.meta : "—"}</span>
+              </div>
+              <div class="node-char">${stepData ? stepData.char : "·"}</div>
+            </div>
+          `;
+        };
+
+        const forwardIndices = [0, 1, 2, 3, 4];
+        const backwardIndices = [10, 9, 8, 7, 6]; // oben Lampe (10) bis unten Walze Links (6)
+
+        mob.innerHTML = `
+          <div class="uturn-columns">
+            <div class="uturn-col">
+              <div class="uturn-col-header" style="color:var(--color-forward);">↓ Hinweg</div>
+              ${forwardIndices.map((i, k) => `
+                ${renderMobNode(i)}
+                ${k < forwardIndices.length - 1 ? `<div class="uturn-arrow-v" style="color:${trace && i < stepIdx ? "var(--color-forward)" : "#4a505c"}">▼</div>` : ""}
+              `).join("")}
+            </div>
+            <div class="uturn-col">
+              <div class="uturn-col-header" style="color:var(--color-backward);">↑ Rückweg</div>
+              ${backwardIndices.map((i, k) => `
+                ${renderMobNode(i)}
+                ${k < backwardIndices.length - 1 ? `<div class="uturn-arrow-v" style="color:${trace && i <= stepIdx ? "var(--color-backward)" : "#4a505c"}">▲</div>` : ""}
+              `).join("")}
+            </div>
+          </div>
+          <div class="uturn-ukw-row">
+            ${renderMobNode(5)}
+          </div>
+        `;
+
+        // Live-Erklärbox & Schritt-Buttons
+        const explainEl = document.getElementById("explainText");
+        const stepControls = document.getElementById("stepControls");
+        const btnNext = document.getElementById("btnNextStep");
+        const btnFinish = document.getElementById("btnFinishStep");
+
+        if (trace && stepIdx >= 0) {
+          explainEl.innerHTML = trace.steps[stepIdx].explain;
+        }
+
+        const inProgressStepMode = state.mode === "step" && trace && stepIdx < trace.steps.length - 1;
+        stepControls.classList.toggle("visible", state.mode === "step");
+        btnNext.disabled = !inProgressStepMode;
+        btnFinish.disabled = !inProgressStepMode;
+      }
+
+      function renderLampboard() {
+        const container = document.getElementById("lampboard");
+        container.innerHTML = QWERTZ_ROWS.map((row) => `
+          <div class="qwertz-row">
+            ${row.map((ch) => `
+              <div class="lamp ${state.activeLamp === ch ? "lit" : ""}" id="lamp-${ch}">${ch}</div>
+            `).join("")}
+          </div>
+        `).join("");
+
+        document.getElementById("lastOutputBadge").textContent = `Lampe: ${state.activeLamp || "—"}`;
+      }
+
+      function renderKeyboard() {
+        const container = document.getElementById("keyboard");
+        container.innerHTML = QWERTZ_ROWS.map((row) => `
+          <div class="qwertz-row">
+            ${row.map((ch) => `
+              <button type="button" class="key-btn" data-key="${ch}" id="key-${ch}">${ch}</button>
+            `).join("")}
+          </div>
+        `).join("");
+
+        container.querySelectorAll(".key-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            stopDemo();
+            handleKeyInput(btn.dataset.key);
+          });
+        });
+      }
+
+      function renderPlugboard() {
+        const container = document.getElementById("plugboard");
+        const pairs = getPlugPairs();
+        document.getElementById("plugCount").textContent = pairs.length;
+
+        container.innerHTML = ALPHABET.split("").map((ch) => {
+          const isSelected = state.selectedPlug === ch;
+          const isConnected = Boolean(state.plugs[ch]);
+          const bgStyle = isConnected ? `background:${state.plugColorMap[ch]}; border-color:#fff;` : "";
+          return `
+            <button
+              type="button"
+              class="plug-socket ${isSelected ? "selected" : ""} ${isConnected ? "connected" : ""}"
+              style="${bgStyle}"
+              data-plug="${ch}"
+              title="${isConnected ? `Verbunden mit ${state.plugs[ch]} (Klick zum Lösen)` : `Buchse ${ch}`}"
+            >${ch}</button>
+          `;
+        }).join("");
+
+        container.querySelectorAll(".plug-socket").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            stopDemo();
+            handlePlugClick(btn.dataset.plug);
+          });
+        });
+
+        const listEl = document.getElementById("plugPairsList");
+        if (pairs.length === 0) {
+          listEl.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Zwei Buchstaben nacheinander antippen, um sie mit einem Kabel zu verbinden.</span>`;
+        } else {
+          listEl.innerHTML = pairs.map(([a, b]) => `
+            <span class="pair-chip" style="background:${state.plugColorMap[a]};" data-remove-plug="${a}" title="Antippen zum Entfernen">
+              ${a} ↔ ${b} ×
+            </span>
+          `).join("");
+
+          listEl.querySelectorAll("[data-remove-plug]").forEach((chip) => {
+            chip.addEventListener("click", () => {
+              removePlugPair(chip.dataset.removePlug);
+              renderPlugboard();
+            });
+          });
+        }
+      }
+
+      function renderTapes() {
+        document.getElementById("plainTape").textContent = formatFiveGroups(state.plainText);
+        document.getElementById("cipherTape").textContent = formatFiveGroups(state.cipherText);
+        document.getElementById("plainCount").textContent = `${state.plainText.length} Zeichen`;
+        document.getElementById("cipherCount").textContent = `${state.cipherText.length} Zeichen`;
+      }
+
+      /* ===================================================================
+         STECKBRETT-LOGIK
+         =================================================================== */
+
+      function getPlugPairs() {
+        const seen = new Set();
+        const pairs = [];
+        for (const ch of ALPHABET) {
+          const partner = state.plugs[ch];
+          if (partner && !seen.has(ch) && !seen.has(partner)) {
+            seen.add(ch);
+            seen.add(partner);
+            pairs.push([ch, partner]);
+          }
+        }
+        return pairs;
+      }
+
+      function removePlugPair(ch) {
+        const partner = state.plugs[ch];
+        if (!partner) return;
+        delete state.plugs[ch];
+        delete state.plugs[partner];
+        delete state.plugColorMap[ch];
+        delete state.plugColorMap[partner];
+      }
+
+      function handlePlugClick(ch) {
+        if (state.plugs[ch]) {
+          removePlugPair(ch);
+          state.selectedPlug = null;
+          renderPlugboard();
+          return;
+        }
+        if (!state.selectedPlug) {
+          if (getPlugPairs().length >= 10) {
+            showToast("Maximal 10 Steckerpaare gleichzeitig möglich.");
+            return;
+          }
+          state.selectedPlug = ch;
+          renderPlugboard();
+          return;
+        }
+        if (state.selectedPlug === ch) {
+          state.selectedPlug = null;
+          renderPlugboard();
+          return;
+        }
+        const a = state.selectedPlug;
+        const b = ch;
+        const usedColors = new Set(Object.values(state.plugColorMap));
+        const color = PLUG_COLORS.find((c) => !usedColors.has(c)) || PLUG_COLORS[0];
+        state.plugs[a] = b;
+        state.plugs[b] = a;
+        state.plugColorMap[a] = color;
+        state.plugColorMap[b] = color;
+        state.selectedPlug = null;
+        renderPlugboard();
+      }
+
+      /* ===================================================================
+         EINGABE-, SCHRITT- & DEMO-STEUERUNG
+         =================================================================== */
+
+      function resetTraceOnly() {
+        state.currentTrace = null;
+        state.currentStepIndex = -1;
+        state.activeLamp = null;
+        renderLampboard();
+        renderSignalTrack();
+      }
+
+      function flashKey(ch) {
+        const btn = document.getElementById(`key-${ch}`);
+        if (!btn) return;
+        btn.classList.add("pressed");
+        setTimeout(() => btn.classList.remove("pressed"), 180);
+      }
+
+      function commitCompletedTrace() {
+        if (!state.currentTrace || state.currentTrace.committed) return;
+        state.currentTrace.committed = true;
+        state.activeLamp = state.currentTrace.output;
+        state.plainText += state.currentTrace.input;
+        state.cipherText += state.currentTrace.output;
+        renderLampboard();
+        renderTapes();
+      }
+
+      function handleKeyInput(ch) {
+        if (state.mode === "step" && state.currentTrace && !state.currentTrace.committed) {
+          state.currentStepIndex = state.currentTrace.steps.length - 1;
+          commitCompletedTrace();
+        }
+        flashKey(ch);
+        const trace = encryptSingleChar(ch);
+        state.currentTrace = trace;
+        renderRotors(trace.stepped);
+
+        if (state.mode === "live") {
+          state.currentStepIndex = trace.steps.length - 1;
+          commitCompletedTrace();
+          renderSignalTrack();
+        } else {
+          state.currentStepIndex = 0;
+          state.activeLamp = null;
+          renderLampboard();
+          renderSignalTrack();
+        }
+      }
+
+      function nextStep() {
+        if (!state.currentTrace) return;
+        if (state.currentStepIndex < state.currentTrace.steps.length - 1) {
+          state.currentStepIndex++;
+          if (state.currentStepIndex === state.currentTrace.steps.length - 1) {
+            commitCompletedTrace();
+          }
+          renderSignalTrack();
+        }
+      }
+
+      function finishStep() {
+        if (!state.currentTrace) return;
+        state.currentStepIndex = state.currentTrace.steps.length - 1;
+        commitCompletedTrace();
+        renderSignalTrack();
+      }
+
+      function stopDemo() {
+        if (state.demoTimer) {
+          clearInterval(state.demoTimer);
+          state.demoTimer = null;
+        }
+      }
+
+      function runAnimatedWord(word, onDone) {
+        stopDemo();
+        const chars = word.toUpperCase().replace(/[^A-Z]/g, "").split("");
+        if (!chars.length) return;
+        setMode("live");
+        let i = 0;
+        handleKeyInput(chars[i++]);
+        if (i >= chars.length) {
+          if (onDone) onDone();
+          return;
+        }
+        state.demoTimer = setInterval(() => {
+          handleKeyInput(chars[i++]);
+          if (i >= chars.length) {
+            stopDemo();
+            if (onDone) onDone();
+          }
+        }, 420);
+      }
+
+      function setMode(newMode) {
+        if (state.mode === "step" && newMode === "live" && state.currentTrace && !state.currentTrace.committed) {
+          finishStep();
+        }
+        state.mode = newMode;
+        document.getElementById("btnModeLive").classList.toggle("active", newMode === "live");
+        document.getElementById("btnModeStep").classList.toggle("active", newMode === "step");
+        renderSignalTrack();
+      }
+
+      function setDisplayMode(newDisplay) {
+        state.displayMode = newDisplay;
+        document.getElementById("btnDisplayNum").classList.toggle("active", newDisplay === "num");
+        document.getElementById("btnDisplayAlpha").classList.toggle("active", newDisplay === "alpha");
+        renderRotors();
+        renderSignalTrack();
+      }
+
+      function setupCleanBaseline() {
+        state.ukw = "B";
+        document.getElementById("ukwSelect").value = "B";
+        state.rotors = ["I", "II", "III"];
+        state.pos = [0, 0, 0];
+        state.ring = [0, 0, 0];
+        state.groundPos = [0, 0, 0];
+        state.plugs = {};
+        state.plugColorMap = {};
+        state.selectedPlug = null;
+        state.plainText = "";
+        state.cipherText = "";
+        resetTraceOnly();
+        renderRotors();
+        renderPlugboard();
+        renderTapes();
+      }
+
+      function runSymmetryProof() {
+        stopDemo();
+        if (!state.cipherText) {
+          showToast("Bitte zuerst ein Wort verschlüsseln (z. B. über Demo 1 oder 2).");
+          return;
+        }
+        const secretToDecode = state.cipherText;
+        state.pos = [...state.groundPos];
+        state.plainText = "";
+        state.cipherText = "";
+        resetTraceOnly();
+        renderRotors();
+        renderTapes();
+
+        runAnimatedWord(secretToDecode, () => {
+          document.getElementById("explainText").innerHTML =
+            `<strong>Symmetrie bewiesen!</strong> Mit Startstellung <strong>${fmtTriplet(state.groundPos)}</strong> wird <strong>${secretToDecode}</strong> wieder exakt zu <strong>${state.cipherText}</strong> entschlüsselt.`;
+        });
+      }
+
+      /* ===================================================================
+         EVENT-LISTENER & INITIALISIERUNG
+         =================================================================== */
+
+      document.getElementById("btnEnigmaLogout").addEventListener("click", () => {
+        stopDemo();
+        if (typeof window.learningSpaceLogout === "function") {
+          window.learningSpaceLogout();
+        }
+      });
+
+      document.getElementById("btnDisplayNum").addEventListener("click", () => setDisplayMode("num"));
+      document.getElementById("btnDisplayAlpha").addEventListener("click", () => setDisplayMode("alpha"));
+      document.getElementById("btnModeLive").addEventListener("click", () => setMode("live"));
+      document.getElementById("btnModeStep").addEventListener("click", () => setMode("step"));
+
+      // Smartphone-Klappmenü für Walzen/Ringe/UKW
+      document.getElementById("btnToggleConfig").addEventListener("click", (e) => {
+        const grid = document.getElementById("configGrid");
+        const icon = document.getElementById("configToggleIcon");
+        const isOpen = grid.classList.toggle("open");
+        e.currentTarget.setAttribute("aria-expanded", String(isOpen));
+        icon.textContent = isOpen ? "▲" : "▼";
+      });
+
+      document.getElementById("btnNextStep").addEventListener("click", nextStep);
+      document.getElementById("btnFinishStep").addEventListener("click", finishStep);
+
+      document.getElementById("ukwSelect").addEventListener("change", (e) => {
+        stopDemo();
+        state.ukw = e.target.value;
+        resetTraceOnly();
+      });
+
+      document.getElementById("btnSaveGround").addEventListener("click", () => {
+        state.groundPos = [...state.pos];
+        renderRotors();
+        showToast(`Startstellung ${fmtTriplet(state.groundPos)} gespeichert.`);
+      });
+
+      document.getElementById("btnResetGround").addEventListener("click", () => {
+        stopDemo();
+        state.pos = [...state.groundPos];
+        resetTraceOnly();
+        renderRotors();
+        showToast(`Walzen auf ${fmtTriplet(state.pos)} zurückgesetzt.`);
+      });
+
+      // 4 Vortrags-Demos
+      document.getElementById("btnDemoPoly").addEventListener("click", () => {
+        setupCleanBaseline();
+        runAnimatedWord("EEEEE", () => {
+          document.getElementById("explainText").innerHTML =
+            `<strong>Polyalphabetischer Effekt:</strong> 5× <strong>E</strong> ergibt 5 verschiedene Buchstaben (<strong>${state.cipherText}</strong>), weil sich die Walze bei jedem Tastendruck weiterdreht.`;
+        });
+      });
+
+      document.getElementById("btnDemoTest").addEventListener("click", () => {
+        setupCleanBaseline();
+        runAnimatedWord("AAAAA", () => {
+          document.getElementById("explainText").innerHTML =
+            `<strong>Historischer Testvektor:</strong> I-II-III, Start ${fmtTriplet([0, 0, 0])}, Ringe 01-01-01, UKW-B → <strong>AAAAA</strong> ergibt exakt <strong>${state.cipherText}</strong>.`;
+        });
+      });
+
+      document.getElementById("btnDemoSymmetry").addEventListener("click", runSymmetryProof);
+      document.getElementById("btnTapeSymmetry").addEventListener("click", runSymmetryProof);
+
+      document.getElementById("btnDemoRing").addEventListener("click", () => {
+        setupCleanBaseline();
+        state.ring = [4, 11, 18]; // 05 (E), 12 (L), 19 (S)
+        renderRotors();
+        runAnimatedWord("AAAAA", () => {
+          document.getElementById("explainText").innerHTML =
+            `<strong>Ring-Effekt (05-12-19):</strong> Trotz identischer Fensterstellung <strong>${fmtTriplet([0, 0, 0])}</strong> ergibt <strong>AAAAA</strong> nun <strong>${state.cipherText}</strong> statt BDZGO.`;
+        });
+      });
+
+      // Steckbrett
+      document.getElementById("btnSamplePlugs").addEventListener("click", () => {
+        stopDemo();
+        state.plugs = {};
+        state.plugColorMap = {};
+        state.selectedPlug = null;
+        [["A", "M"], ["F", "I"], ["N", "V"]].forEach(([a, b], i) => {
+          state.plugs[a] = b;
+          state.plugs[b] = a;
+          state.plugColorMap[a] = PLUG_COLORS[i];
+          state.plugColorMap[b] = PLUG_COLORS[i];
+        });
+        renderPlugboard();
+        showToast("Beispiel-Steckbrett (A↔M, F↔I, N↔V) gesteckt.");
+      });
+
+      document.getElementById("btnClearPlugs").addEventListener("click", () => {
+        stopDemo();
+        state.plugs = {};
+        state.plugColorMap = {};
+        state.selectedPlug = null;
+        renderPlugboard();
+      });
+
+      // Wort-Eingabe
+      function encryptWordFromInput() {
+        const input = document.getElementById("wordInput");
+        const cleaned = input.value.toUpperCase().replace(/[^A-Z]/g, "");
+        if (!cleaned) {
+          showToast("Bitte Buchstaben A–Z eingeben.");
+          return;
+        }
+        input.blur();
+        runAnimatedWord(cleaned);
+      }
+
+      document.getElementById("btnEncryptWord").addEventListener("click", encryptWordFromInput);
+      document.getElementById("wordInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          encryptWordFromInput();
+        }
+      });
+
+      // Kopieren & Löschen
+      document.getElementById("btnCopyCipher").addEventListener("click", () => {
+        if (!state.cipherText) {
+          showToast("Kein Geheimtext zum Kopieren vorhanden.");
+          return;
+        }
+        const temp = document.createElement("textarea");
+        temp.value = formatFiveGroups(state.cipherText);
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        showToast("Geheimtext kopiert.");
+      });
+
+      document.getElementById("btnClearTape").addEventListener("click", () => {
+        stopDemo();
+        state.plainText = "";
+        state.cipherText = "";
+        resetTraceOnly();
+        renderTapes();
+      });
+
+      // PC-Tastatur (nur aktiv, wenn Seite entsperrt ist)
+      document.addEventListener("keydown", (e) => {
+        if (document.documentElement.getAttribute("data-auth") !== "ok") return;
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (state.mode === "step" && (e.key === " " || e.key === "Enter")) {
+          if (state.currentTrace && state.currentStepIndex < state.currentTrace.steps.length - 1) {
+            e.preventDefault();
+            nextStep();
+          }
+          return;
+        }
+
+        const upper = e.key.toUpperCase();
+        if (/^[A-Z]$/.test(upper)) {
+          e.preventDefault();
+          stopDemo();
+          handleKeyInput(upper);
+        }
+      });
+
+      // Start
+      renderRotors();
+      renderSignalTrack();
+      renderLampboard();
+      renderKeyboard();
+      renderPlugboard();
+      renderTapes();
+    })();
+  </script>
+</body>
+</html>
