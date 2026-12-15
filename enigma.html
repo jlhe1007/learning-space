@@ -1134,6 +1134,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button id="btnSaveGround" class="btn" type="button">Start merken</button>
             <button id="btnResetGround" class="btn btn-brass" type="button">Auf Start zurück</button>
+            <button id="btnResetAll" class="btn btn-danger" type="button">Alles zurücksetzen</button>
           </div>
         </div>
 
@@ -1322,6 +1323,9 @@
         { id: "plugOut",   label: "Steckbrett",   phase: "backward" },
         { id: "lamp",      label: "Lampenfeld",   phase: "backward" }
       ];
+
+      const DEFAULT_EXPLAIN =
+        "<strong>Bereit:</strong> Tippe eine Taste (unten oder auf der PC-Tastatur), um den Stromweg live zu verfolgen.";
 
       const state = {
         ukw: "B",
@@ -1689,6 +1693,8 @@
 
         if (trace && stepIdx >= 0) {
           explainEl.innerHTML = trace.steps[stepIdx].explain;
+        } else {
+          explainEl.innerHTML = DEFAULT_EXPLAIN;
         }
 
         const inProgressStepMode = state.mode === "step" && trace && stepIdx < trace.steps.length - 1;
@@ -1767,7 +1773,9 @@
 
           listEl.querySelectorAll("[data-remove-plug]").forEach((chip) => {
             chip.addEventListener("click", () => {
+              stopDemo();
               removePlugPair(chip.dataset.removePlug);
+              resetTraceOnly();
               renderPlugboard();
             });
           });
@@ -1812,6 +1820,7 @@
         if (state.plugs[ch]) {
           removePlugPair(ch);
           state.selectedPlug = null;
+          resetTraceOnly();
           renderPlugboard();
           return;
         }
@@ -1838,6 +1847,7 @@
         state.plugColorMap[a] = color;
         state.plugColorMap[b] = color;
         state.selectedPlug = null;
+        resetTraceOnly();
         renderPlugboard();
       }
 
@@ -1874,6 +1884,10 @@
         if (state.mode === "step" && state.currentTrace && !state.currentTrace.committed) {
           state.currentStepIndex = state.currentTrace.steps.length - 1;
           commitCompletedTrace();
+        }
+        // Startstellung beim ersten Zeichen einer neuen Nachricht automatisch merken
+        if (state.plainText.length === 0) {
+          state.groundPos = [...state.pos];
         }
         flashKey(ch);
         const trace = encryptSingleChar(ch);
@@ -1956,6 +1970,7 @@
       }
 
       function setupCleanBaseline() {
+        stopDemo();
         state.ukw = "B";
         document.getElementById("ukwSelect").value = "B";
         state.rotors = ["I", "II", "III"];
@@ -1967,6 +1982,8 @@
         state.selectedPlug = null;
         state.plainText = "";
         state.cipherText = "";
+        const wordInputEl = document.getElementById("wordInput");
+        if (wordInputEl) wordInputEl.value = "";
         resetTraceOnly();
         renderRotors();
         renderPlugboard();
@@ -1975,10 +1992,14 @@
 
       function runSymmetryProof() {
         stopDemo();
+        if (state.mode === "step" && state.currentTrace && !state.currentTrace.committed) {
+          finishStep();
+        }
         if (!state.cipherText) {
           showToast("Bitte zuerst ein Wort verschlüsseln (z. B. über Demo 1 oder 2).");
           return;
         }
+        const originalPlain = state.plainText;
         const secretToDecode = state.cipherText;
         state.pos = [...state.groundPos];
         state.plainText = "";
@@ -1988,8 +2009,14 @@
         renderTapes();
 
         runAnimatedWord(secretToDecode, () => {
-          document.getElementById("explainText").innerHTML =
-            `<strong>Symmetrie bewiesen!</strong> Mit Startstellung <strong>${fmtTriplet(state.groundPos)}</strong> wird <strong>${secretToDecode}</strong> wieder exakt zu <strong>${state.cipherText}</strong> entschlüsselt.`;
+          const explainEl = document.getElementById("explainText");
+          if (state.cipherText === originalPlain) {
+            explainEl.innerHTML =
+              `<strong>Symmetrie bewiesen!</strong> Mit Startstellung <strong>${fmtTriplet(state.groundPos)}</strong> wird <strong>${secretToDecode}</strong> wieder exakt zu <strong>${state.cipherText}</strong> entschlüsselt.`;
+          } else {
+            explainEl.innerHTML =
+              `<strong>Abweichung erkannt:</strong> Mit den aktuellen Einstellungen ergibt <strong>${secretToDecode}</strong> nun <strong>${state.cipherText}</strong> (statt <strong>${originalPlain}</strong>). Für exakte Symmetrie müssen Walzen, Ringe, UKW und Steckbrett identisch bleiben.`;
+          }
         });
       }
 
@@ -2038,7 +2065,12 @@
         state.pos = [...state.groundPos];
         resetTraceOnly();
         renderRotors();
-        showToast(`Walzen auf ${fmtTriplet(state.pos)} zurückgesetzt.`);
+        showToast(`Walzen auf Startstellung ${fmtTriplet(state.pos)} zurückgesetzt.`);
+      });
+
+      document.getElementById("btnResetAll").addEventListener("click", () => {
+        setupCleanBaseline();
+        showToast("Alle Einstellungen auf Grundstellung zurückgesetzt.");
       });
 
       // 4 Vortrags-Demos
@@ -2083,6 +2115,7 @@
           state.plugColorMap[a] = PLUG_COLORS[i];
           state.plugColorMap[b] = PLUG_COLORS[i];
         });
+        resetTraceOnly();
         renderPlugboard();
         showToast("Beispiel-Steckbrett (A↔M, F↔I, N↔V) gesteckt.");
       });
@@ -2092,6 +2125,7 @@
         state.plugs = {};
         state.plugColorMap = {};
         state.selectedPlug = null;
+        resetTraceOnly();
         renderPlugboard();
       });
 
@@ -2116,18 +2150,38 @@
       });
 
       // Kopieren & Löschen
+      function copyWithFallback(text) {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(temp);
+        showToast(ok ? "Geheimtext kopiert." : "Kopieren fehlgeschlagen – bitte Text manuell markieren.");
+      }
+
       document.getElementById("btnCopyCipher").addEventListener("click", () => {
         if (!state.cipherText) {
           showToast("Kein Geheimtext zum Kopieren vorhanden.");
           return;
         }
-        const temp = document.createElement("textarea");
-        temp.value = formatFiveGroups(state.cipherText);
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand("copy");
-        document.body.removeChild(temp);
-        showToast("Geheimtext kopiert.");
+        const text = formatFiveGroups(state.cipherText);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            () => showToast("Geheimtext kopiert."),
+            () => copyWithFallback(text)
+          );
+        } else {
+          copyWithFallback(text);
+        }
       });
 
       document.getElementById("btnClearTape").addEventListener("click", () => {
@@ -2148,6 +2202,9 @@
         if (state.mode === "step" && (e.key === " " || e.key === "Enter")) {
           if (state.currentTrace && state.currentStepIndex < state.currentTrace.steps.length - 1) {
             e.preventDefault();
+            if (document.activeElement && document.activeElement.tagName === "BUTTON") {
+              document.activeElement.blur();
+            }
             nextStep();
           }
           return;
